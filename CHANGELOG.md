@@ -4,6 +4,12 @@ All notable changes to this project are documented here. This file is maintained
 automatically by [semantic-release](https://github.com/semantic-release/semantic-release)
 on every release to `main`.
 
+## [1.0.3](https://github.com/bauer-group/CS-ApplicationErrorObservability/compare/v1.0.2...v1.0.3) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **backends:** made drop-down settings compatible with Bugsink 2.7 ([e2fde44](https://github.com/bauer-group/CS-ApplicationErrorObservability/commit/e2fde4485266eabdd9ee060afc24614c078938f4))
+
 ## [1.0.2](https://github.com/bauer-group/CS-ApplicationErrorObservability/compare/v1.0.1...v1.0.2) (2026-11-05)
 
 ### 🐛 Bug Fixes
