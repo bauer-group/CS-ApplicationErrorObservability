@@ -36,6 +36,7 @@ from bugsink.transaction import immediate_atomic
 
 from issues.models import Issue
 from .base import BaseWebhookBackend
+from .string_choice_field import StringChoiceField
 from .webhook_security import validate_webhook_url
 
 
@@ -58,7 +59,7 @@ class MicrosoftTeamsConfigForm(forms.Form):
         help_text="Comma-separated user emails to mention, e.g., 'user@company.com'",
         required=False,
     )
-    title_color = forms.ChoiceField(
+    title_color = StringChoiceField(
         label="Title Color",
         help_text="Color for the alert title in Teams",
         choices=[

@@ -28,6 +28,7 @@ from bugsink.app_settings import get_settings
 from bugsink.transaction import immediate_atomic
 
 from issues.models import Issue
+from .string_choice_field import StringChoiceField
 from .webhook_security import validate_webhook_url
 
 
@@ -51,7 +52,7 @@ class PagerDutyConfigForm(forms.Form):
         min_length=32,
         widget=forms.PasswordInput(render_value=True),
     )
-    default_severity = forms.ChoiceField(
+    default_severity = StringChoiceField(
         label="Default Severity",
         help_text="Severity level for new incidents",
         choices=SEVERITY_CHOICES,
@@ -64,7 +65,7 @@ class PagerDutyConfigForm(forms.Form):
         initial="Bugsink",
         required=False,
     )
-    include_link = forms.ChoiceField(
+    include_link = StringChoiceField(
         label="Include Issue Link",
         help_text="Add a link to the Bugsink issue in the incident",
         choices=[

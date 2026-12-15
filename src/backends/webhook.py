@@ -23,6 +23,7 @@ from bugsink.transaction import immediate_atomic
 
 from issues.models import Issue
 from .base import BaseWebhookBackend, OriginalHostnameAdapter
+from .string_choice_field import StringChoiceField
 from .webhook_security import parse_webhook_url, pin_url_to_ip, validate_webhook_destination, validate_webhook_url
 
 
@@ -41,7 +42,7 @@ class WebhookConfigForm(forms.Form):
         help_text="HTTP(S) endpoint to send alerts to",
         widget=forms.URLInput(attrs={"placeholder": "https://example.com/webhook"}),
     )
-    http_method = forms.ChoiceField(
+    http_method = StringChoiceField(
         label="HTTP Method",
         help_text="HTTP method for the request",
         choices=HTTP_METHOD_CHOICES,
@@ -65,7 +66,7 @@ class WebhookConfigForm(forms.Form):
         widget=forms.Textarea(attrs={"rows": 2, "placeholder": '{"X-Custom-Header": "value"}'}),
         required=False,
     )
-    payload_type = forms.ChoiceField(
+    payload_type = StringChoiceField(
         label="Payload Type",
         help_text="How much data to include in the webhook",
         choices=[

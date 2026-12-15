@@ -36,6 +36,7 @@ Diese Backends werden beim Docker-Build automatisch in das Bugsink-Image integri
 - **Transaktionen**: `from bugsink.transaction import immediate_atomic` für DB-Writes in Tasks
 - **Backend-Registrierung**: Via `kind` choices und `get_backend()` in `alerts/models.py`
 - **ConfigForm**: Verwendet `config = kwargs.pop("config", None)` Pattern
+- **Form-Felder**: Nur `CharField` (inkl. `URLField`/`EmailField`) und `IntegerField`. Bugsink 2.7.0+ erzeugt daraus das API-Schema und startet bei anderen Feldtypen (z.B. `forms.ChoiceField`) nicht. Auswahllisten deshalb mit `StringChoiceField` aus `string_choice_field.py`
 - **Config-Speicherung**: JSON im `config` TextField
 
 ## Konfiguration

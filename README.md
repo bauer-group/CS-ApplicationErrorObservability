@@ -312,7 +312,8 @@ This table shows which versions of this project are compatible with which Bugsin
 
 | Release | Bugsink Version | Breaking Changes | Notes |
 | ------- | --------------- | ---------------- | ----- |
-| **1.0.2+** | **2.4.0+** | No (default `BUGSINK_VERSION=2` tracks the newest 2.x) | Webhook and Jira backends pin connections to the validated IP, which needs `OriginalHostnameAdapter` from Bugsink 2.4.0. Our Teams backend is labeled "Microsoft Teams (Enhanced)" because Bugsink 2.5.1 added its own `msteams` backend. |
+| **1.0.3+** | **2.4.0+** | No (default `BUGSINK_VERSION=2` tracks the newest 2.x) | Drop-down settings use `StringChoiceField` (a `CharField`), because Bugsink 2.7.0 builds an API schema from every backend's config form and refuses to start on `forms.ChoiceField`. The image build now runs `bugsink-manage check`, so an incompatible base image fails the build instead of the container start. |
+| 1.0.2 | 2.4.0 – 2.6.x | No | Webhook and Jira backends pin connections to the validated IP, which needs `OriginalHostnameAdapter` from Bugsink 2.4.0. Our Teams backend is labeled "Microsoft Teams (Enhanced)" because Bugsink 2.5.1 added its own `msteams` backend. Images built on Bugsink 2.7.0+ exit at startup. |
 | 0.12.0 – 1.0.1 | 2.1.x | Yes | SSRF protection via `BaseWebhookBackend`, `webhook_security` module required. All custom backends updated. New settings: `ALERTS_WEBHOOK_*`, `MAX_EVENT_AGE_DAYS`, `MAX_STORED_FILE_*`, proxy headers. |
 | 0.9.0 – 0.11.2 | 2.0.12 – 2.0.x | No | Initial stable release. Custom backends use direct `requests.post()`. |
 | 0.1.0 – 0.8.x | 2.0.0 – 2.0.11 | No | Early development. Manual view/template patching required. |
@@ -330,6 +331,7 @@ When upgrading Bugsink from 2.0.x to 2.1.x, the following changes apply:
 
 | Bugsink Version | Key Changes |
 | --------------- | ----------- |
+| 2.7.0 | Canonical API for messaging services. Its schema is built from each backend's config form, which supports only `CharField` (and subclasses such as `URLField`/`EmailField`) and `IntegerField` |
 | 2.1.2 | Storage capacity management (file count + byte caps) |
 | 2.1.1 | Security fix for upload checksums, sourcemap null handling |
 | 2.1.0 | SSRF protection (`BaseWebhookBackend`, `webhook_security`), object storage, `vacuum` command, `MAX_EVENT_AGE_DAYS`, proxy header settings |

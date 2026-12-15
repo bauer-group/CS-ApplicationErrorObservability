@@ -32,6 +32,7 @@ from bugsink.transaction import immediate_atomic
 
 from issues.models import Issue
 from .base import BaseWebhookBackend
+from .string_choice_field import StringChoiceField
 from .webhook_security import validate_webhook_url
 
 
@@ -70,7 +71,7 @@ class JiraCloudConfigForm(forms.Form):
         max_length=20,
         initial="PROJ",
     )
-    issue_type = forms.ChoiceField(
+    issue_type = StringChoiceField(
         label="Issue Type",
         help_text="Type of issue to create",
         choices=JIRA_ISSUE_TYPE_CHOICES,
@@ -81,7 +82,7 @@ class JiraCloudConfigForm(forms.Form):
         help_text="Comma-separated labels to add, e.g., 'bugsink,production'",
         required=False,
     )
-    alert_filter = forms.ChoiceField(
+    alert_filter = StringChoiceField(
         label="Create Tickets For",
         help_text="Which alerts should create Jira tickets",
         choices=[

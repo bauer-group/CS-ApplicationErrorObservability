@@ -35,6 +35,7 @@ from bugsink.app_settings import get_settings
 from bugsink.transaction import immediate_atomic
 
 from issues.models import Issue
+from .string_choice_field import StringChoiceField
 from .webhook_security import validate_webhook_url
 
 
@@ -65,7 +66,7 @@ class GitHubIssuesConfigForm(forms.Form):
         help_text="Comma-separated GitHub usernames to assign, e.g., 'user1,user2'",
         required=False,
     )
-    alert_filter = forms.ChoiceField(
+    alert_filter = StringChoiceField(
         label="Create Issues For",
         help_text="Which alerts should create GitHub issues",
         choices=[

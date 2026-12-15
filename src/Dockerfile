@@ -74,4 +74,16 @@ RUN python /tmp/patches/register_backends.py && \
 # Switch back to bugsink user for runtime security
 USER bugsink
 
+# =============================================================================
+# Build-time Startup Check
+# =============================================================================
+# Runs the same Django system checks as the container's pre-start step. They
+# import Bugsink's URLconf, which (since Bugsink 2.7.0) builds the API schema
+# of every registered messaging backend. A backend the new base image cannot
+# handle now fails the image build, so "docker compose up --build" keeps the
+# running container instead of replacing it with one that exits at startup.
+# The SECRET_KEY is a placeholder for this command only; it is not persisted.
+
+RUN SECRET_KEY=build-time-check-placeholder bugsink-manage check
+
 # Note: PORT, healthcheck and other defaults are inherited from base image.
