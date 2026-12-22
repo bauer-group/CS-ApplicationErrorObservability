@@ -53,7 +53,7 @@ Creates bug tickets in Jira Cloud when Bugsink detects issues.
 - `project_key` - Target project key (e.g., `BUG`, `PROJ`)
 - `issue_type` - Issue type to create (Bug, Task, Story, etc.)
 - `labels` - Comma-separated labels to apply
-- `alert_filter` - Which alerts create tickets: `new_only` (recommended) or `all`
+- `alert_filter` - Which alerts create tickets: `new_only` (recommended, new issues only) or `all` (also regressions and unmutes)
 
 **Features:**
 - Uses Atlassian Document Format (ADF) for rich descriptions
@@ -78,7 +78,7 @@ Creates issues in GitHub repositories when errors occur.
 - `access_token` - GitHub Personal Access Token with `issues:write` scope
 - `labels` - Comma-separated labels (e.g., `bug,production`)
 - `assignees` - Comma-separated GitHub usernames to assign
-- `alert_filter` - Which alerts create issues: `new_only` (recommended) or `all`
+- `alert_filter` - Which alerts create issues: `new_only` (recommended, new issues only) or `all` (also regressions and unmutes)
 
 **Features:**
 - GitHub-flavored Markdown formatting
@@ -184,18 +184,20 @@ Sends alerts to any HTTP endpoint as JSON payloads.
   "data": {
     "issue_id": "123",
     "issue_url": "https://bugsink.example.com/issues/issue/123/event/last/",
-    "summary": "[NEW] ValueError: Invalid input",
+    "summary": "[New issue] ValueError: Invalid input",
     "error_type": "ValueError",
     "error_message": "Invalid input",
     "project": "My Project",
     "first_seen": "2024-01-15T10:00:00Z",
     "last_seen": "2024-01-15T10:30:00Z",
     "event_count": 5,
-    "alert_type": "NEW",
-    "alert_reason": "new"
+    "alert_type": "New issue",
+    "alert_reason": "NEW"
   }
 }
 ```
+
+`alert_type` is Bugsink's display text (`New issue`, `Regression`, `Unmuted issue`); `alert_reason` is the matching code (`NEW`, `REGRESSED`, `UNMUTED`). Unmute alerts add `unmute_reason`.
 
 ## Implementation Notes
 
@@ -240,6 +242,18 @@ Each backend provides a `send_test_message()` method that:
 2. Uses minimal severity where applicable (e.g., `info` for PagerDuty)
 3. Updates failure tracking on error
 4. Clears failure status on success
+
+### Automated Tests
+
+`src/tests/` holds Django tests for the backends. They need Bugsink itself, so they run inside the built image, with Bugsink's test runner and throwaway SQLite databases in the container's `/tmp`. The tests are mounted, not baked into the image:
+
+```bash
+docker build --pull -t bugsink-custom src/
+docker run --rm \
+  -e SECRET_KEY=test -e DATABASE_PATH=/tmp/db.sqlite3 -e TEST_DATABASE_PATH=/tmp/test.sqlite3 \
+  -v "$PWD/src/tests:/opt/backend-tests:ro" \
+  bugsink-custom bugsink-manage test /opt/backend-tests
+```
 
 ## Files Changed
 

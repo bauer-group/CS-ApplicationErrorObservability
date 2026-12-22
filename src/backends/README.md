@@ -109,11 +109,13 @@ Diese Backends werden beim Docker-Build automatisch in das Bugsink-Image integri
 
 ## Trigger-Events
 
-| Event | Beschreibung |
-|-------|--------------|
-| `new` | Neues Issue entdeckt |
-| `regression` | Bereits geschlossenes Issue tritt erneut auf |
-| `unmuted` | Gemutetes Issue wurde wieder aktiviert |
+| `alert_reason` | Anzeige (`alert_type`) | Beschreibung | `new_only` |
+|----------------|------------------------|--------------|------------|
+| `NEW` | New issue | Neues Issue entdeckt | Ja |
+| `REGRESSED` | Regression | Bereits geschlossenes Issue tritt erneut auf | Nein |
+| `UNMUTED` | Unmuted issue | Gemutetes Issue wurde wieder aktiviert | Nein |
+
+Der Filter `alert_filter` (Jira Cloud, GitHub Issues) prüft `alert_reason`, nicht den Anzeigetext. Testnachrichten ("Send test message") werden nie gefiltert.
 
 ## Troubleshooting
 

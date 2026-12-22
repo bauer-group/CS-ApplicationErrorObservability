@@ -297,8 +297,9 @@ class GitHubIssuesBackend:
     def send_alert(self, issue_id, state_description, alert_article, alert_reason, **kwargs):
         config = json.loads(self.service_config.config)
 
-        # Check alert filter
-        if config.get("alert_filter", "new_only") == "new_only" and state_description != "NEW":
+        # Bugsink passes the reason code ("NEW", "REGRESSED", "UNMUTED") as alert_reason; state_description is display
+        # text ("New issue", "Regression", "Unmuted issue"). A "TEST" alert is never filtered out.
+        if config.get("alert_filter", "new_only") == "new_only" and alert_reason not in ("NEW", "TEST"):
             return
 
         github_issues_send_alert.delay(
