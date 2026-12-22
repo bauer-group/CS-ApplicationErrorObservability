@@ -4,6 +4,13 @@ All notable changes to this project are documented here. This file is maintained
 automatically by [semantic-release](https://github.com/semantic-release/semantic-release)
 on every release to `main`.
 
+## [1.0.4](https://github.com/bauer-group/CS-ApplicationErrorObservability/compare/v1.0.3...v1.0.4) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* **backends:** fixed new-only alert filter comparing the wrong argument ([8ca1ef1](https://github.com/bauer-group/CS-ApplicationErrorObservability/commit/8ca1ef1b3ad2a7a40bcc724a19226e69ff56ffd6))
+* **backends:** stopped passing backend secrets as task arguments ([60b5afb](https://github.com/bauer-group/CS-ApplicationErrorObservability/commit/60b5afbd2a895a16f61d272bb7e2a75b3ba979ae)), closes [#609](https://github.com/bauer-group/CS-ApplicationErrorObservability/issues/609)
+
 ## [1.0.3](https://github.com/bauer-group/CS-ApplicationErrorObservability/compare/v1.0.2...v1.0.3) (2026-12-15)
 
 ### 🐛 Bug Fixes
