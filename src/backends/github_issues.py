@@ -36,6 +36,7 @@ from bugsink.transaction import immediate_atomic
 
 from issues.models import Issue
 from .string_choice_field import StringChoiceField
+from .task_config import ignore_legacy_config_args, load_service_config
 from .webhook_security import validate_webhook_url
 
 
@@ -150,9 +151,15 @@ def _store_success_info(service_config_id):
 
 
 @shared_task
-def github_issues_send_test_message(repository, access_token, labels, assignees,
-                                     project_name, display_name, service_config_id):
+@ignore_legacy_config_args(3)
+def github_issues_send_test_message(project_name, display_name, service_config_id):
     """Send a test issue to verify GitHub configuration."""
+    config = load_service_config(service_config_id)
+    if config is None:
+        return  # the service was removed after this task was queued
+    repository, access_token = config["repository"], config["access_token"]
+    labels, assignees = config.get("labels", []), config.get("assignees", [])
+
     url = f"{GITHUB_API_URL}/repos/{repository}/issues"
     validate_webhook_url(url)
 
@@ -200,10 +207,16 @@ def github_issues_send_test_message(repository, access_token, labels, assignees,
 
 
 @shared_task
-def github_issues_send_alert(repository, access_token, labels, assignees,
-                              issue_id, state_description, alert_article, alert_reason,
-                              service_config_id, unmute_reason=None):
+@ignore_legacy_config_args(5)
+def github_issues_send_alert(issue_id, state_description, alert_article, alert_reason,
+                             service_config_id, unmute_reason=None):
     """Create a GitHub issue for a Bugsink alert."""
+    config = load_service_config(service_config_id)
+    if config is None:
+        return  # the service was removed after this task was queued
+    repository, access_token = config["repository"], config["access_token"]
+    labels, assignees = config.get("labels", []), config.get("assignees", [])
+
     issue = Issue.objects.get(id=issue_id)
     issue_url = get_settings().BASE_URL + issue.get_absolute_url()
 
@@ -283,12 +296,8 @@ class GitHubIssuesBackend:
         return GitHubIssuesConfigForm
 
     def send_test_message(self):
-        config = json.loads(self.service_config.config)
+        # Secrets stay out of the task arguments: the task loads the config itself (see task_config.py).
         github_issues_send_test_message.delay(
-            config["repository"],
-            config["access_token"],
-            config.get("labels", []),
-            config.get("assignees", []),
             self.service_config.project.name,
             self.service_config.display_name,
             self.service_config.id,
@@ -303,10 +312,6 @@ class GitHubIssuesBackend:
             return
 
         github_issues_send_alert.delay(
-            config["repository"],
-            config["access_token"],
-            config.get("labels", []),
-            config.get("assignees", []),
             issue_id,
             state_description,
             alert_article,

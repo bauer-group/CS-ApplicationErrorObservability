@@ -33,6 +33,7 @@ from bugsink.transaction import immediate_atomic
 from issues.models import Issue
 from .base import BaseWebhookBackend
 from .string_choice_field import StringChoiceField
+from .task_config import ignore_legacy_config_args, load_service_config
 from .webhook_security import validate_webhook_url
 
 
@@ -176,10 +177,15 @@ def _store_success_info(service_config_id):
 
 
 @shared_task
-def jira_cloud_backend_send_test_message(jira_url, user_email, api_token, project_key,
-                                          issue_type, labels, project_name,
-                                          display_name, service_config_id):
+@ignore_legacy_config_args(3)
+def jira_cloud_backend_send_test_message(project_name, display_name, service_config_id):
     """Send a test message to verify Jira configuration."""
+    config = load_service_config(service_config_id)
+    if config is None:
+        return  # the service was removed after this task was queued
+    jira_url, user_email, api_token = config["jira_url"], config["user_email"], config["api_token"]
+    project_key, issue_type, labels = config["project_key"], config["issue_type"], config.get("labels", [])
+
     url = f"{jira_url}/rest/api/3/issue"
 
     payload = {
@@ -231,11 +237,16 @@ def jira_cloud_backend_send_test_message(jira_url, user_email, api_token, projec
 
 
 @shared_task
-def jira_cloud_backend_send_alert(jira_url, user_email, api_token, project_key,
-                                   issue_type, labels, issue_id, state_description,
-                                   alert_article, alert_reason, service_config_id,
-                                   unmute_reason=None):
+@ignore_legacy_config_args(5)
+def jira_cloud_backend_send_alert(issue_id, state_description, alert_article, alert_reason,
+                                  service_config_id, unmute_reason=None):
     """Create a Jira issue for a Bugsink alert."""
+    config = load_service_config(service_config_id)
+    if config is None:
+        return  # the service was removed after this task was queued
+    jira_url, user_email, api_token = config["jira_url"], config["user_email"], config["api_token"]
+    project_key, issue_type, labels = config["project_key"], config["issue_type"], config.get("labels", [])
+
     url = f"{jira_url}/rest/api/3/issue"
 
     issue = Issue.objects.get(id=issue_id)
@@ -314,14 +325,8 @@ class JiraCloudBackend(BaseWebhookBackend):
         return JiraCloudConfigForm
 
     def send_test_message(self):
-        config = json.loads(self.service_config.config)
+        # Secrets stay out of the task arguments: the task loads the config itself (see task_config.py).
         jira_cloud_backend_send_test_message.delay(
-            config["jira_url"],
-            config["user_email"],
-            config["api_token"],
-            config["project_key"],
-            config["issue_type"],
-            config.get("labels", []),
             self.service_config.project.name,
             self.service_config.display_name,
             self.service_config.id,
@@ -336,12 +341,6 @@ class JiraCloudBackend(BaseWebhookBackend):
             return
 
         jira_cloud_backend_send_alert.delay(
-            config["jira_url"],
-            config["user_email"],
-            config["api_token"],
-            config["project_key"],
-            config["issue_type"],
-            config.get("labels", []),
             issue_id,
             state_description,
             alert_article,

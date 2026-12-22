@@ -223,15 +223,16 @@ All message sending is performed asynchronously using Snappea's `@shared_task` d
 - Non-blocking alert delivery
 - Automatic retry handling (when configured)
 - Proper database transaction management via `immediate_atomic`
+- Task arguments carry no secrets. Snappea logs the arguments of every task it starts and keeps them in its queue until then, so a task receives only the id of its `MessagingServiceConfig` (plus issue id and display texts) and loads the config, tokens included, when it runs (`task_config.py`, Bugsink's `load_service_config` pattern since 2.7.0). Tasks queued by 1.0.3 or older with settings in their arguments still run after an upgrade; they ignore those values and load the config the same way.
 
 ### Security Considerations
 
 - **SSRF Protection (Bugsink 2.1+):** All outbound HTTP requests are validated via `validate_webhook_url()` from Bugsink's `webhook_security` module. This enforces hostname/IP/CIDR allow and deny lists, blocks non-global IPs by default, and prevents DNS rebinding attacks by re-resolving on every request.
 - **Redirect Protection:** Webhook-type backends (Teams, Generic Webhook) use `safe_post()` from `BaseWebhookBackend` which sets `allow_redirects=False` to prevent SSRF via open redirects. API backends (Jira, GitHub, PagerDuty) also set `allow_redirects=False` explicitly.
 - **Form Validation:** Backends with user-configurable URLs (Teams, Generic Webhook, Jira) validate the URL at configuration time via `clean_webhook_url()` / `clean_jira_url()`.
-- API tokens and secrets are stored in the encrypted `config` field
+- API tokens, webhook URLs and secrets are stored as JSON in the `config` field of `MessagingServiceConfig` in Bugsink's database. The field is not encrypted, so database backups contain them in plain text.
 - Password fields use `render_value=True` to allow editing without re-entering
-- No sensitive data is logged
+- Secrets are not passed as task arguments, so they appear neither in Snappea's "Starting ... with ..." log lines nor in its task queue (see [Async Task Execution](#async-task-execution))
 
 > **Configuration:** See [Webhook Security](BUGSINK-CONFIGURATION.md#webhook-security) for `ALERTS_WEBHOOK_OUTBOUND_MODE`, allow/deny lists, and `ALERTS_WEBHOOK_DENY_NON_GLOBAL` settings.
 

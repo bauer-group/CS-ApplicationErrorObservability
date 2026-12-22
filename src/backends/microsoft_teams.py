@@ -37,6 +37,7 @@ from bugsink.transaction import immediate_atomic
 from issues.models import Issue
 from .base import BaseWebhookBackend
 from .string_choice_field import StringChoiceField
+from .task_config import ignore_legacy_config_args, load_service_config
 from .webhook_security import validate_webhook_url
 
 
@@ -233,9 +234,15 @@ def _build_adaptive_card(title, facts, title_color, issue_url=None, mention_user
 
 
 @shared_task
-def microsoft_teams_send_test_message(webhook_url, channel_name, mention_users, title_color,
-                                       project_name, display_name, service_config_id):
+@ignore_legacy_config_args(3)
+def microsoft_teams_send_test_message(project_name, display_name, service_config_id):
     """Send a test message to verify Teams configuration."""
+    config = load_service_config(service_config_id)
+    if config is None:
+        return  # the service was removed after this task was queued
+    webhook_url, mention_users = config["webhook_url"], config.get("mention_users", [])
+    title_color = config.get("title_color", "attention")
+
     facts = [
         ("Project", project_name),
         ("Service", display_name or "Microsoft Teams"),
@@ -267,10 +274,16 @@ def microsoft_teams_send_test_message(webhook_url, channel_name, mention_users, 
 
 
 @shared_task
-def microsoft_teams_send_alert(webhook_url, channel_name, mention_users, title_color,
-                                issue_id, state_description, alert_article, alert_reason,
-                                service_config_id, unmute_reason=None):
+@ignore_legacy_config_args(5)
+def microsoft_teams_send_alert(issue_id, state_description, alert_article, alert_reason,
+                               service_config_id, unmute_reason=None):
     """Send an alert to Microsoft Teams."""
+    config = load_service_config(service_config_id)
+    if config is None:
+        return  # the service was removed after this task was queued
+    webhook_url, mention_users = config["webhook_url"], config.get("mention_users", [])
+    title_color = config.get("title_color", "attention")
+
     issue = Issue.objects.get(id=issue_id)
     issue_url = get_settings().BASE_URL + issue.get_absolute_url()
 
@@ -325,30 +338,16 @@ class MicrosoftTeamsBackend(BaseWebhookBackend):
     def get_form_class(cls):
         return MicrosoftTeamsConfigForm
 
-    def _get_title_color(self, config):
-        """Get title_color from config."""
-        return config.get("title_color", "attention")
-
     def send_test_message(self):
-        config = json.loads(self.service_config.config)
+        # The webhook URL is the secret: the task loads the config itself (see task_config.py).
         microsoft_teams_send_test_message.delay(
-            config["webhook_url"],
-            config.get("channel_name", ""),
-            config.get("mention_users", []),
-            self._get_title_color(config),
             self.service_config.project.name,
             self.service_config.display_name,
             self.service_config.id,
         )
 
     def send_alert(self, issue_id, state_description, alert_article, alert_reason, **kwargs):
-        config = json.loads(self.service_config.config)
-
         microsoft_teams_send_alert.delay(
-            config["webhook_url"],
-            config.get("channel_name", ""),
-            config.get("mention_users", []),
-            self._get_title_color(config),
             issue_id,
             state_description,
             alert_article,

@@ -34,6 +34,7 @@ Diese Backends werden beim Docker-Build automatisch in das Bugsink-Image integri
   - Methode `clear_failure_status()` zum Zurücksetzen
 - **Task-System**: `snappea` (nicht Celery) - Import: `from snappea.decorators import shared_task`
 - **Transaktionen**: `from bugsink.transaction import immediate_atomic` für DB-Writes in Tasks
+- **Task-Argumente ohne Secrets**: Snappea loggt die Argumente jedes Tasks beim Start und speichert sie bis dahin in seiner Queue. Tasks bekommen daher nur `service_config_id` (plus Issue-ID und Anzeigetexte) und laden die Config mit `load_service_config()` aus `task_config.py` erst im Task. `@ignore_legacy_config_args(n)` lässt Tasks, die ein Image bis 1.0.3 mit Settings in den Argumenten eingereiht hat, nach dem Upgrade weiterlaufen
 - **Backend-Registrierung**: Via `kind` choices und `get_backend()` in `alerts/models.py`
 - **ConfigForm**: Verwendet `config = kwargs.pop("config", None)` Pattern
 - **Form-Felder**: Nur `CharField` (inkl. `URLField`/`EmailField`) und `IntegerField`. Bugsink 2.7.0+ erzeugt daraus das API-Schema und startet bei anderen Feldtypen (z.B. `forms.ChoiceField`) nicht. Auswahllisten deshalb mit `StringChoiceField` aus `string_choice_field.py`

@@ -24,6 +24,7 @@ from bugsink.transaction import immediate_atomic
 from issues.models import Issue
 from .base import BaseWebhookBackend, OriginalHostnameAdapter
 from .string_choice_field import StringChoiceField
+from .task_config import ignore_legacy_config_args, load_service_config
 from .webhook_security import parse_webhook_url, pin_url_to_ip, validate_webhook_destination, validate_webhook_url
 
 
@@ -164,10 +165,17 @@ def _store_success_info(service_config_id):
 
 
 @shared_task
-def webhook_send_test_message(webhook_url, http_method, secret_header, secret_value,
-                               custom_headers, include_full_payload,
-                               project_name, display_name, service_config_id):
+@ignore_legacy_config_args(3)
+def webhook_send_test_message(project_name, display_name, service_config_id):
     """Send a test webhook to verify configuration."""
+    config = load_service_config(service_config_id)
+    if config is None:
+        return  # the service was removed after this task was queued
+    webhook_url, http_method = config["webhook_url"], config.get("http_method", "POST")
+    secret_header, secret_value = config.get("secret_header", ""), config.get("secret_value", "")
+    custom_headers = config.get("custom_headers", {})
+    include_full_payload = config.get("payload_type", "full") == "full"
+
     payload = {
         "event_type": "test",
         "timestamp": timezone.now().isoformat(),
@@ -215,11 +223,18 @@ def webhook_send_test_message(webhook_url, http_method, secret_header, secret_va
 
 
 @shared_task
-def webhook_send_alert(webhook_url, http_method, secret_header, secret_value,
-                        custom_headers, include_full_payload,
-                        issue_id, state_description, alert_article, alert_reason,
-                        service_config_id, unmute_reason=None):
+@ignore_legacy_config_args(5)
+def webhook_send_alert(issue_id, state_description, alert_article, alert_reason,
+                       service_config_id, unmute_reason=None):
     """Send an alert webhook."""
+    config = load_service_config(service_config_id)
+    if config is None:
+        return  # the service was removed after this task was queued
+    webhook_url, http_method = config["webhook_url"], config.get("http_method", "POST")
+    secret_header, secret_value = config.get("secret_header", ""), config.get("secret_value", "")
+    custom_headers = config.get("custom_headers", {})
+    include_full_payload = config.get("payload_type", "full") == "full"
+
     issue = Issue.objects.get(id=issue_id)
     issue_url = get_settings().BASE_URL + issue.get_absolute_url()
 
@@ -311,34 +326,17 @@ class WebhookBackend(BaseWebhookBackend):
     def get_form_class(cls):
         return WebhookConfigForm
 
-    def _get_include_full_payload(self, config):
-        """Convert payload_type to boolean."""
-        return config.get("payload_type", "full") == "full"
-
     def send_test_message(self):
-        config = json.loads(self.service_config.config)
+        # URL, secret and custom headers stay out of the task arguments: the task loads the config itself
+        # (see task_config.py).
         webhook_send_test_message.delay(
-            config["webhook_url"],
-            config.get("http_method", "POST"),
-            config.get("secret_header", ""),
-            config.get("secret_value", ""),
-            config.get("custom_headers", {}),
-            self._get_include_full_payload(config),
             self.service_config.project.name,
             self.service_config.display_name,
             self.service_config.id,
         )
 
     def send_alert(self, issue_id, state_description, alert_article, alert_reason, **kwargs):
-        config = json.loads(self.service_config.config)
-
         webhook_send_alert.delay(
-            config["webhook_url"],
-            config.get("http_method", "POST"),
-            config.get("secret_header", ""),
-            config.get("secret_value", ""),
-            config.get("custom_headers", {}),
-            self._get_include_full_payload(config),
             issue_id,
             state_description,
             alert_article,

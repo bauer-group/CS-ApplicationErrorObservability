@@ -29,6 +29,7 @@ from bugsink.transaction import immediate_atomic
 
 from issues.models import Issue
 from .string_choice_field import StringChoiceField
+from .task_config import ignore_legacy_config_args, load_service_config
 from .webhook_security import validate_webhook_url
 
 
@@ -138,9 +139,14 @@ def _store_success_info(service_config_id):
 
 
 @shared_task
-def pagerduty_send_test_message(routing_key, default_severity, service_name, include_link,
-                                 project_name, display_name, service_config_id):
+@ignore_legacy_config_args(3)
+def pagerduty_send_test_message(project_name, display_name, service_config_id):
     """Send a test event to verify PagerDuty configuration."""
+    config = load_service_config(service_config_id)
+    if config is None:
+        return  # the service was removed after this task was queued
+    routing_key, service_name = config["routing_key"], config.get("service_name", "Bugsink")
+
     payload = {
         "routing_key": routing_key,
         "event_action": "trigger",
@@ -179,10 +185,16 @@ def pagerduty_send_test_message(routing_key, default_severity, service_name, inc
 
 
 @shared_task
-def pagerduty_send_alert(routing_key, default_severity, service_name, include_link,
-                          issue_id, state_description, alert_article, alert_reason,
-                          service_config_id, unmute_reason=None):
+@ignore_legacy_config_args(5)
+def pagerduty_send_alert(issue_id, state_description, alert_article, alert_reason,
+                         service_config_id, unmute_reason=None):
     """Create a PagerDuty incident for a Bugsink alert."""
+    config = load_service_config(service_config_id)
+    if config is None:
+        return  # the service was removed after this task was queued
+    routing_key, default_severity = config["routing_key"], config.get("default_severity", "error")
+    service_name, include_link = config.get("service_name", "Bugsink"), config.get("include_link", True)
+
     issue = Issue.objects.get(id=issue_id)
     issue_url = get_settings().BASE_URL + issue.get_absolute_url()
 
@@ -248,25 +260,15 @@ class PagerDutyBackend:
         return PagerDutyConfigForm
 
     def send_test_message(self):
-        config = json.loads(self.service_config.config)
+        # Secrets stay out of the task arguments: the task loads the config itself (see task_config.py).
         pagerduty_send_test_message.delay(
-            config["routing_key"],
-            config.get("default_severity", "error"),
-            config.get("service_name", "Bugsink"),
-            config.get("include_link", True),
             self.service_config.project.name,
             self.service_config.display_name,
             self.service_config.id,
         )
 
     def send_alert(self, issue_id, state_description, alert_article, alert_reason, **kwargs):
-        config = json.loads(self.service_config.config)
-
         pagerduty_send_alert.delay(
-            config["routing_key"],
-            config.get("default_severity", "error"),
-            config.get("service_name", "Bugsink"),
-            config.get("include_link", True),
             issue_id,
             state_description,
             alert_article,
