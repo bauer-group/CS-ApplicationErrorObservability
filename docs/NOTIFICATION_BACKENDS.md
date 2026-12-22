@@ -30,7 +30,9 @@ alerts/service_backends/
 ├── github_issues.py   # NEW
 ├── microsoft_teams.py # NEW
 ├── pagerduty.py       # NEW
-└── webhook.py         # NEW
+├── webhook.py         # NEW
+├── string_choice_field.py # NEW (shared): drop-down field that Bugsink 2.7+ accepts in its API schema
+└── task_config.py     # NEW (shared): tasks load their config by id, so no secrets end up in task arguments
 ```
 
 Each backend provides:
@@ -265,6 +267,8 @@ alerts/service_backends/github_issues.py      # NEW: GitHub Issues backend
 alerts/service_backends/microsoft_teams.py    # NEW: Microsoft Teams backend
 alerts/service_backends/pagerduty.py          # NEW: PagerDuty backend
 alerts/service_backends/webhook.py            # NEW: Generic Webhook backend
+alerts/service_backends/string_choice_field.py # NEW: shared drop-down field type
+alerts/service_backends/task_config.py        # NEW: shared config loading inside tasks
 ```
 
 ## Compatibility
